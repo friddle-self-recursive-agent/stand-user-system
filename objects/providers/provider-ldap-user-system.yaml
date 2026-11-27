@@ -2,7 +2,7 @@
 apiVersion: core/v1
 kind: Provider
 metadata:
-  name: provider/ldap-user-system
+  name: ldap-user-system
   scope: global
 spec:
   kind: generic

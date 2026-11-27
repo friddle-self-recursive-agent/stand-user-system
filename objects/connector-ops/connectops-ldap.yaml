@@ -9,7 +9,7 @@ spec:
   workflow: default-task
   mode: both                       # cli=ldap-utils 命令行（开发/运维）；http=LDAP REST 网关（sybran k8s 运行时默认）
   trustLevel: trusted
-  provider: provider/ldap-user-system
+  provider: ldap-user-system
   ops: [user-get, user-auth, group-get, group-members, user-search]
   config:
     mode: http                     # 运行时通道声明（切 cli 零代码改动——connector.md 规则 11）
