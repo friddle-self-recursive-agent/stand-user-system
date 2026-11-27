@@ -21,3 +21,14 @@ LDAP 用户目录系统（外部系统，经 WorkService 六面体纳管）：
 - 不做业务侧 RBAC 判断（Role/Group 对象属各业务系统）
 - 不存业务数据（只存身份与组织）
 - 不经手明文凭据（bind 凭据走部署侧 secret 引用）
+
+## interface 接入标注（2026-11-27 裁决：接入 builtin 契约只需用 ops 实现）
+
+- `provides: {interface: user-directory, version: v1, impl: ops}` —— 契约归 builtin-user-system（core_design `systems/builtin/user-system/interfaces/user-directory.yaml`）。
+- ops 实现 ⊇ 契约 op 集：`user-get / user-auth / user-search / group-get / group-members`（见 `objects/connector-ops/connectops-ldap.yaml` WorkService.tools，双通道 cli|http）。
+
+## 接口授权（本系统自理——系统间相互直接调用是系统间自己的事情，跟 core 项目无关）
+
+- 接入方需持 LDAP 服务账号（bind DN）方可查询/校验；授权粒度=目录读 + 自身认证校验。
+- 凭据面：接入方账号与密码一律 Provider secret 引用式取值（`objects/providers/provider-ldap-user-system.yaml`：`secret:ldap/bind-dn`、`secret:ldap/bind-password`），本仓永不落明文。
+- 调用通道授权：cli（ldap-utils，运维会话）与 http（LDAP REST 网关，sybran/k8s 运行时默认）同一 op 语义；网关侧鉴权由部署侧网关配置承担。

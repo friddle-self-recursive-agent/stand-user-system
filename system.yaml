@@ -9,6 +9,9 @@ spec:
   docs:
     - systems/ldap-user-system/docs/goal.md
     - systems/ldap-user-system/docs/desc.md
+  provides:
+    # 外部接入=用 ops 实现 builtin 契约（core_design concepts/interface.md 规则 3：ops 集 ⊇ 契约 op 集，可多不可少）
+    - {interface: user-directory, version: v1, impl: ops}   # 契约归 builtin-user-system（core_design systems/builtin/user-system/interfaces/user-directory.yaml）
   externalRefs:
     - capabilities: [user-auth, directory, group-management]
   instances:
