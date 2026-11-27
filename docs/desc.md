@@ -31,4 +31,4 @@ LDAP 用户目录系统（外部系统，经 WorkService 六面体纳管）：
 
 - 接入方需持 LDAP 服务账号（bind DN）方可查询/校验；授权粒度=目录读 + 自身认证校验。
 - 凭据面：接入方账号与密码一律 Provider secret 引用式取值（`objects/providers/provider-ldap-user-system.yaml`：`secret:ldap/bind-dn`、`secret:ldap/bind-password`），本仓永不落明文。
-- 调用通道授权：cli（ldap-utils，运维会话）与 http（LDAP REST 网关，sybran/k8s 运行时默认）同一 op 语义；网关侧鉴权由部署侧网关配置承担。
+- 调用通道授权：cli（ldap-utils，运维会话）与 http（LDAP REST 网关，部署侧 k8s 运行时默认）同一 op 语义；网关侧鉴权由部署侧网关配置承担。

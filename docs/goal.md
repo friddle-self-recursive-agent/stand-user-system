@@ -7,7 +7,7 @@ scope: systems/ldap-user-system
 
 ## intent
 
-为 sybran 体系提供统一的用户认证与组织架构数据源：一台 LDAP 目录服务承载用户账号、群组与层级关系；sybran-agent 及业务系统经 ConnectorOps（cli/http 双通道）查询与校验，不直连目录。
+为 业务体系提供统一的用户认证与组织架构数据源：一台 LDAP 目录服务承载用户账号、群组与层级关系；业务 agent 及业务系统经 ConnectorOps（cli/http 双通道）查询与校验，不直连目录。
 
 ## acceptance
 

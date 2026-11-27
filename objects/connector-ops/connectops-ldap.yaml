@@ -1,4 +1,4 @@
-# ConnectorOps connectops-ldap —— LDAP 用户系统挂载（sybran 侧默认 http，运维会话可用 cli）
+# ConnectorOps connectops-ldap —— LDAP 用户系统挂载（部署侧默认 http，运维会话可用 cli）
 apiVersion: core/v1
 kind: ConnectorOps
 metadata:
@@ -7,7 +7,7 @@ metadata:
 spec:
   workservice: ldap-user-system
   workflow: default-task
-  mode: both                       # cli=ldap-utils 命令行（开发/运维）；http=LDAP REST 网关（sybran k8s 运行时默认）
+  mode: both                       # cli=ldap-utils 命令行（开发/运维）；http=LDAP REST 网关（部署侧 k8s 运行时默认）
   trustLevel: trusted
   provider: ldap-user-system
   ops: [user-get, user-auth, group-get, group-members, user-search]
@@ -29,7 +29,7 @@ spec:
     impl: {kind: source, ref: ref/ldap-user-system-repo}
     download: "github://friddle-self-recursive-agent/ldap-user-system"
     scheme: {ops: [user-get, user-auth, group-get, group-members, user-search], params: {uid, dn, password, group, filter}}
-    usage: "用户/群组查询与认证校验；sybran-agent 运行报错上报链经 user-search 定位归属人"
+    usage: "用户/群组查询与认证校验；业务 agent 运行报错上报链经 user-search 定位归属人"
     llmPrompt: "你可用 ldap 工具查询用户与群组、校验认证；凭据全部走 Provider secret 引用，禁止询问或记录明文。"
     nameResolution: "无前缀=默认org friddle-self-recursive-agent | 带前缀=github.com/<org>/<name>"
   observation:

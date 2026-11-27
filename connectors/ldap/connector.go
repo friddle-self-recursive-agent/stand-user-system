@@ -1,6 +1,6 @@
 // Package ldap —— connectops-ldap：LDAP 用户系统工具调用域 OpsConnector 骨架。
 // 定义与代码同仓（connector.md 规则 12）；cli 通道=ldap-utils 命令行，http 通道=LDAP REST 网关
-// （sybran k8s 运行时默认）。凭据一律 Provider secret 引用式取值，实现侧零明文。
+// （部署侧 k8s 运行时默认）。凭据一律 Provider secret 引用式取值，实现侧零明文。
 // 本文件=契约骨架（op 分派与双通道结构）；具体 LDAP 协议实现在落地轮按 objects/ 声明填充。
 package ldap
 

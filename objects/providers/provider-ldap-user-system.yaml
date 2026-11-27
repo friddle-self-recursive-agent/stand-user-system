@@ -6,7 +6,7 @@ metadata:
   scope: global
 spec:
   kind: generic
-  trustLevel: trusted             # sybran 内部系统
+  trustLevel: trusted             # 本域内部系统
   auth:
     scheme: simple-bind
     account: "secret:ldap/bind-dn"   # bind DN 引用式取值（真实 DN 只存部署侧 secret 库）
@@ -18,5 +18,5 @@ spec:
     port: 636
     baseDn: "secret:ldap/base-dn"
     tls: true
-    mode: http                       # sybran/k8s 运行时默认 http 通道（经 LDAP REST 网关）；开发会话可用 cli
+    mode: http                       # 部署侧 k8s 运行时默认 http 通道（经 LDAP REST 网关）；开发会话可用 cli
   connector: ""
