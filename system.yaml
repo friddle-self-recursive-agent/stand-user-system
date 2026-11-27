@@ -1,0 +1,17 @@
+apiVersion: core/v1
+kind: ServiceDesc
+metadata:
+  name: ldap-user-system
+  scope: systems/ldap-user-system
+spec:
+  goalRef: systems/ldap-user-system/docs/goal.md
+  descRef: systems/ldap-user-system/docs/desc.md
+  docs:
+    - systems/ldap-user-system/docs/goal.md
+    - systems/ldap-user-system/docs/desc.md
+  externalRefs:
+    - capabilities: [user-auth, directory, group-management]
+  instances:
+    - name: main
+      agentRefs: []
+status: {}
