@@ -3,31 +3,31 @@ apiVersion: core/v1
 kind: ConnectorOps
 metadata:
   name: connectops-ldap
-  scope: systems/ldap-user-system
+  scope: systems/stand-user-system
 spec:
-  workservice: ldap-user-system
+  workservice: stand-user-system
   workflow: default-task
   mode: both                       # cli=ldap-utils 命令行（开发/运维）；http=LDAP REST 网关（部署侧 k8s 运行时默认）
   trustLevel: trusted
-  provider: ldap-user-system
+  provider: stand-user-system
   ops: [user-get, user-auth, group-get, group-members, user-search]
   config:
     mode: http                     # 运行时通道声明（切 cli 零代码改动——connector.md 规则 11）
     tls: true
 ---
-# WorkService ldap-user-system —— 六面体（与 ServiceDesc 同仓对偶：外部系统纳管描述）
+# WorkService stand-user-system —— 六面体（与 ServiceDesc 同仓对偶：外部系统纳管描述）
 apiVersion: core/v1
 kind: WorkService
 metadata:
-  name: ldap-user-system
+  name: stand-user-system
   scope: global
   labels: {category: business}
 spec:
   connector:
     types: [directory, auth]
     mode: both
-    impl: {kind: source, ref: ref/ldap-user-system-repo}
-    download: "github://friddle-self-recursive-agent/ldap-user-system"
+    impl: {kind: source, ref: ref/stand-user-system-repo}
+    download: "github://friddle-self-recursive-agent/stand-user-system"
     scheme: {ops: [user-get, user-auth, group-get, group-members, user-search], params: {uid, dn, password, group, filter}}
     usage: "用户/群组查询与认证校验；业务 agent 运行报错上报链经 user-search 定位归属人"
     llmPrompt: "你可用 ldap 工具查询用户与群组、校验认证；凭据全部走 Provider secret 引用，禁止询问或记录明文。"

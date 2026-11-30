@@ -1,0 +1,49 @@
+# ConnectorOps connectops-feishu —— 飞书连接挂载（用户绑定/通知/通讯录解析；实现=声明骨架，代码归 connectors/ 落地轮）
+apiVersion: core/v1
+kind: ConnectorOps
+metadata:
+  name: connectops-feishu
+  scope: systems/stand-user-system
+spec:
+  workservice: feishu
+  workflow: default-task
+  mode: both                       # cli=lark-cli 命令行（开发/运维）；http=飞书 OpenAPI（部署侧 k8s 运行时默认）
+  trustLevel: external             # 飞书为外部不可控系统（connector.md 规则 10）
+  provider: feishu                 # kind: im 的 Provider template（objects/providers/provider-feishu.template.yaml，真实 scheme 只存部署侧 secretstore——R-PUB-4）
+  ops: [user-bind, notify-send, contact-resolve]
+  config:
+    mode: http
+---
+# WorkService feishu —— 飞书通道六面体（描述来源；ConnectorOps ops ⊆ tools，Lint 对账）
+apiVersion: core/v1
+kind: WorkService
+metadata:
+  name: feishu
+  scope: global
+  labels: {category: business}
+spec:
+  connector:
+    types: [im, contact, notification]
+    mode: both
+    impl: {kind: source, ref: ref/stand-user-system-repo}
+    download: "github://friddle-self-recursive-agent/stand-user-system"
+    scheme: {ops: [user-bind, notify-send, contact-resolve], params: {userId, openId, text, nameOrEmail, openIdOrName}}
+    usage: "用户绑定（平台账号↔飞书 openId）、通知发送、通讯录解析（姓名/邮箱→openId）"
+    llmPrompt: "你可用 feishu 工具做用户绑定、发通知、解析通讯录；appid/secret 一律 Provider 引用式取值，禁止询问或记录明文。"
+    nameResolution: "无前缀=默认org friddle-self-recursive-agent | 带前缀=github.com/<org>/<name>"
+  observation:
+    metrics:
+      - {name: api_latency_p95, query: "notify-send | p95", thresholds: [{op: gt, limit: 800}]}
+  data:
+    entities:
+      - {name: user-binding, store: ref/stand-user-store, access: via-connector}
+  flows:
+    - {name: bind-flow, stages: [resolve-contact, create-binding, verify]}
+  runtime:
+    probes: [{httpGet: "/healthz", period: 1m}]
+  tools:
+    - {op: user-bind, params: {userId, openId}, idempotent: true, rollback: {policy: ask, type: code, description: "解绑=删除 binding 条目（inverseOp: user-unbind，落地轮提供）"}}
+    - {op: notify-send, params: {openId, text}, idempotent: false, rollback: {policy: never, type: irreversible, description: "消息已发出即效果，无法撤回——发送前由调用方负责文案"}}
+    - {op: contact-resolve, params: {nameOrEmail}, idempotent: true, rollback: {policy: never, type: code, description: "只读解析，无需回滚"}}
+status:
+  conditions: [Reachable]

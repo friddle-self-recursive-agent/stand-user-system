@@ -12,7 +12,7 @@ const TypeName = "connectops-ldap"
 // Version 实现版本。
 const Version = "0.1.0"
 
-// Ops op 集（⊆ WorkService ldap-user-system.tools 声明）。
+// Ops op 集（⊆ WorkService stand-user-system.tools 声明）。
 func Ops() []string {
 	return []string{"user-get", "user-auth", "group-get", "group-members", "user-search"}
 }

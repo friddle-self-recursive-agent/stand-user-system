@@ -1,0 +1,47 @@
+# ConnectorOpsMail connectops-mail —— 邮件通知挂载（词形与 core/scheme.yaml kind: ConnectorOps 对齐；通道实现=connectops-mail 仓 OpsConnector——R-ENG-3：代码归 deploy-system 管理的独立 git 仓）
+apiVersion: core/v1
+kind: ConnectorOps
+metadata:
+  name: connectops-mail
+  scope: systems/stand-user-system
+spec:
+  workservice: mail
+  workflow: default-task
+  mode: both                       # cli=smtp-cli/邮件客户端（开发/运维）；http=SMTP REST 网关（部署侧默认）
+  trustLevel: external             # 外部 SMTP 服务
+  provider: mail                   # kind: email 的 Provider template（objects/providers/provider-mail.template.yaml，真实 scheme 只存部署侧 secretstore——R-PUB-4）
+  ops: [mail-send, mail-notify]
+  config: {}                       # 收件人清单在 Provider 配置面（provider.md email-notify 词形）
+---
+# WorkService mail —— 邮件通道六面体（ConnectorOps ops ⊆ tools，Lint 对账）
+apiVersion: core/v1
+kind: WorkService
+metadata:
+  name: mail
+  scope: global
+  labels: {category: business}
+spec:
+  connector:
+    types: [notification, email]
+    mode: both
+    impl: {kind: source, ref: ref/connectops-mail-repo}
+    download: "github://friddle-self-recursive-agent/connectops-mail"
+    scheme: {ops: [mail-send, mail-notify], params: {to, subject, body}}
+    usage: "邮件出站（mail-send 经 SMTP）与通知投递（mail-notify；用户系统通知管理通道之一）"
+    llmPrompt: "你可用 mail 工具发邮件/通知；SMTP 凭据一律 Provider 引用式取值，禁止询问或记录明文。"
+    nameResolution: "无前缀=默认org friddle-self-recursive-agent | 带前缀=github.com/<org>/<name>"
+  observation:
+    metrics:
+      - {name: smtp_latency_p95, query: "mail-send | p95", thresholds: [{op: gt, limit: 3000}]}
+  data:
+    entities:
+      - {name: mail-outbox, store: ref/mail-outbox, access: via-connector}
+  flows:
+    - {name: notify-flow, stages: [render, send, confirm]}
+  runtime:
+    probes: [{tcp: "465", period: 1m}]
+  tools:
+    - {op: mail-send, params: {to, subject, body}, idempotent: false, rollback: {policy: never, type: irreversible, description: "邮件已出站即效果，无法撤回——发送前由调用方负责内容"}}
+    - {op: mail-notify, params: {to, subject, body}, idempotent: true, rollback: {policy: never, type: irreversible, description: "通知投递有 dedup 窗口（Notification 词形，scheme.yaml）幂等受理；出站同样不可撤回"}}
+status:
+  conditions: [Reachable]

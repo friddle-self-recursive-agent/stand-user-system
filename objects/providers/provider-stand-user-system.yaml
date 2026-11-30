@@ -1,8 +1,8 @@
-# Provider ldap-user-system —— LDAP 账号包（运行时真实值与声明分离：主机/bindDN/密码只存部署侧 secret，零明文入库）
+# Provider stand-user-system —— LDAP 账号包（运行时真实值与声明分离：主机/bindDN/密码只存部署侧 secret，零明文入库）
 apiVersion: core/v1
 kind: Provider
 metadata:
-  name: ldap-user-system
+  name: stand-user-system
   scope: global
 spec:
   kind: generic

@@ -1,0 +1,19 @@
+# Provider feishu (template) —— kind: im，飞书账号包（R-PUB-4：本文件=开源声明面 template，占位符取值；
+# 真实 scheme 只存部署侧 secretstore——`secret:feishu/app-id`、`secret:feishu/app-secret`，字段结构一致取值不同，零明文入库）
+apiVersion: core/v1
+kind: Provider
+metadata:
+  name: feishu
+  scope: global
+spec:
+  kind: im
+  trustLevel: external
+  auth:
+    scheme: oauth2
+    secret:
+      source: "secret:feishu/app-secret"   # template 占位口径：真实取值=部署侧 secretstore `secret:feishu/app-secret`
+      rotation: 90d
+  config:
+    appId: "<FEISHU_APP_ID>"               # 真实值只存部署侧（secret:feishu/app-id）
+    appSecret: "<FEISHU_APP_SECRET>"       # 真实值只存部署侧（secret:feishu/app-secret）
+  connector: connectops-feishu             # 走本仓飞书 ConnectorOps（ops: user-bind/notify-send/contact-resolve）
