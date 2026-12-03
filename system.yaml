@@ -2,7 +2,7 @@ apiVersion: core/v1
 kind: ServiceDesc
 metadata:
   name: stand-user-system
-  scope: systems/stand-user-system
+  scope: stand-user-system
 spec:
   goalRef: systems/stand-user-system/docs/goal.md
   descRef: systems/stand-user-system/docs/desc.md

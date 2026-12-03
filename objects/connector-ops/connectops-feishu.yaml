@@ -3,7 +3,7 @@ apiVersion: core/v1
 kind: ConnectorOps
 metadata:
   name: connectops-feishu
-  scope: systems/stand-user-system
+  scope: stand-user-system
 spec:
   workservice: feishu
   workflow: default-task
