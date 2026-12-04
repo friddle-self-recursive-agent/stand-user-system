@@ -14,6 +14,13 @@ spec:
   config:
     mode: http                     # 运行时通道声明（切 cli 零代码改动——connector.md 规则 11）
     tls: true
+    # binary: /usr/local/bin/connectops-ldap   # cli 通道信封可执行路径（stdin/stdout JSON 信封
+    # <binary> <op> --payload-file -）。cored 侧 usersys connector: 引用词形实时认证（issue
+    # stand-user-system#3）只走 cli 通道：User.auth.tokenRefs 声明 connector:connectops-ldap:user-auth
+    # 后，登录时 cored 携带候选凭据实时调本 op（params: user/uid/password——user=uid 同值下发），
+    # 非 error=认证通过；本声明缺席 binary=显式错误不外呼（fail-closed 401，绝不 fallback 放行）。
+    # cli 通道依赖本机 ldap-utils（ldapwhoami）；缺席时连接器照实报错，cored 侧不伪造成功。
+    # 凭据零明文零日志：password 只经参数传递，错误词不回显凭据。
 ---
 # WorkService stand-user-system —— 六面体（与 ServiceDesc 同仓对偶：外部系统纳管描述）
 apiVersion: core/v1
@@ -45,7 +52,7 @@ spec:
     probes: [{tcp: "636", period: 1m}, {httpGet: "/healthz", period: 1m}]
   tools:
     - {op: user-get, params: {uid}, idempotent: true, rollback: {policy: never, type: code, description: "只读查询，无需回滚"}}
-    - {op: user-auth, params: {uid, password}, idempotent: true, rollback: {policy: never, type: irreversible, description: "认证校验只读且密码不落日志——结果即效果，无需也无法回滚"}}
+    - {op: user-auth, params: {uid, password}, idempotent: true, rollback: {policy: never, type: irreversible, description: "认证校验只读且密码不落日志——结果即效果，无需也无法回滚；cored 登录可经 tokenRefs 词形 connector:connectops-ldap:user-auth 实时引用本 op（stand-user-system#3，cli 通道，见上方 config 注释）"}}
     - {op: group-get, params: {group}, idempotent: true, rollback: {policy: never, type: code, description: "只读查询，无需回滚"}}
     - {op: group-members, params: {group}, idempotent: true, rollback: {policy: never, type: code, description: "只读查询，无需回滚"}}
     - {op: user-search, params: {filter}, idempotent: true, rollback: {policy: never, type: code, description: "只读搜索，无需回滚"}}
