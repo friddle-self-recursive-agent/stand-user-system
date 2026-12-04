@@ -71,6 +71,9 @@ func Ops() []string {
 	return []string{"user-get", "user-auth", "group-get", "group-members", "user-search"}
 }
 
+// HasOp 判断 op 是否在声明集内（cli 信封等外部调用方使用）。
+func HasOp(op string) bool { return hasOp(op) }
+
 func hasOp(op string) bool {
 	for _, o := range Ops() {
 		if o == op {
