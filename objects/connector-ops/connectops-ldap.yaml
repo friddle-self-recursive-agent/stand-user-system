@@ -12,7 +12,7 @@ spec:
   provider: stand-user-system
   ops: [user-get, user-auth, group-get, group-members, user-search]
   config:
-    mode: http                     # 运行时通道声明（切 cli 零代码改动——connector.md 规则 11）
+    mode: cli                      # 当前通道（stand-user-system#4 拆独立 pod、LDAP REST 网关部署后切 http，零代码改动——connector.md 规则 11；逐 op 决策表见 docs/ops-decision.md）
     tls: true
     # binary: /usr/local/bin/connectops-ldap   # cli 通道信封可执行路径（stdin/stdout JSON 信封
     # <binary> <op> --payload-file -）。cored 侧 usersys connector: 引用词形实时认证（issue

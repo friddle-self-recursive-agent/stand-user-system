@@ -16,7 +16,8 @@ import (
 //	LDAP_GROUPS_OU   群组容器 DN，默认 cn=groups,<BASE_DN>
 //	LDAP_ADMIN_DN    只读检索用绑定 DN（secret 引用，部署侧注入）
 //	LDAP_ADMIN_PASS  只读检索用绑定密码（secret 引用，部署侧注入）
-//	LDAP_CHANNEL     通道 cli|http，默认 http（部署侧 k8s 运行时默认，见 objects/connector-ops/connectops-ldap.yaml）
+//	LDAP_CHANNEL     通道 cli|http，默认 cli（stand-user-system#4 拆独立 pod 部署 LDAP REST
+//	                 网关后切 http；当前网关未部署，http 不可用——见 docs/ops-decision.md）
 //	LDAP_HTTP_URL    http 通道 REST 网关基址（ldap-sync-proxy），如 http://ldap-sync-proxy.third:389
 //	LDAP_HTTP_TOKEN  网关鉴权 token（secret 引用，可选）
 //	LDAP_TIMEOUT     单次操作超时秒数，默认 10
@@ -40,7 +41,7 @@ func FromEnv() Config {
 		BaseDN:    envOr("LDAP_BASE_DN", "dc=code27,dc=co"),
 		AdminDN:   os.Getenv("LDAP_ADMIN_DN"),
 		AdminPass: os.Getenv("LDAP_ADMIN_PASS"),
-		Channel:   envOr("LDAP_CHANNEL", "http"),
+		Channel:   envOr("LDAP_CHANNEL", ChannelCLI),
 		HTTPURL:   os.Getenv("LDAP_HTTP_URL"),
 		HTTPToken: os.Getenv("LDAP_HTTP_TOKEN"),
 		Timeout:   10 * time.Second,
