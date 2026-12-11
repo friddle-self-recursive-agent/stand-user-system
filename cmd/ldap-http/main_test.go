@@ -95,6 +95,18 @@ func TestGatewayRealLDAP(t *testing.T) {
 	assertHTTPContract(t, cfg, os.Getenv("LDAP_TEST_UID"), os.Getenv("LDAP_TEST_PASS"))
 }
 
+func TestDeployedLDAPHTTPContract(t *testing.T) {
+	if os.Getenv("LDAP_HTTP_INTEGRATION") != "1" {
+		t.Skip("deployed LDAP HTTP gateway not configured")
+	}
+	cfg := ldap.FromEnv()
+	cfg.Channel = ldap.ChannelHTTP
+	if cfg.HTTPURL == "" || cfg.HTTPToken == "" {
+		t.Fatal("gateway URL and token are required")
+	}
+	assertHTTPContract(t, cfg, os.Getenv("LDAP_TEST_UID"), os.Getenv("LDAP_TEST_PASS"))
+}
+
 func assertHTTPContract(t *testing.T, cfg ldap.Config, uid, password string) {
 	t.Helper()
 	if uid == "" || password == "" {
