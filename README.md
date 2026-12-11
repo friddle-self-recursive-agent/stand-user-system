@@ -38,3 +38,7 @@ instances/                ServiceInstance 落地占位
 ## 生命周期
 
 声明（本仓 objects/）→ 代码（connectors/）→ build 生效 → deploy-system 纳管 → 业务 agent 经 ConnectorOps 消费；每次变更必提交。
+
+## 独立 LDAP HTTP 网关
+
+`go build ./cmd/ldap-http` 生成独立二进制，容器构建使用本仓 Dockerfile。网关通过 `POST /ops/{op}` 接收现有 HTTP ConnectorOps 请求，使用 `LDAP_HTTP_TOKEN` 验证 Bearer 凭据。LDAP 连接配置沿用 CLI 通道。二进制默认监听 `127.0.0.1:8080`，容器配置监听 `:8080`。
