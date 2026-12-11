@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stand-user-system
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: stand-user-system
+  template:
+    metadata:
+      labels:
+        app: stand-user-system
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: ldap-http
+          image: stand-user-system:local
+          ports:
+            - name: https
+              containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: stand-user-system-config
+          env:
+            - name: LDAP_HTTP_LISTEN_ADDR
+              value: ":8080"
+            - name: LDAP_HTTP_TLS_CERT
+              value: /etc/stand-user-system/tls/tls.crt
+            - name: LDAP_HTTP_TLS_KEY
+              value: /etc/stand-user-system/tls/tls.key
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/stand-user-system/tls
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              scheme: HTTPS
+              port: https
+              path: /healthz
+          livenessProbe:
+            httpGet:
+              scheme: HTTPS
+              port: https
+              path: /healthz
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: tls
+          secret:
+            secretName: stand-user-system-tls
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: stand-user-system
+spec:
+  selector:
+    app: stand-user-system
+  ports:
+    - name: https
+      port: 443
+      targetPort: https

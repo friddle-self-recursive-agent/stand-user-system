@@ -1,4 +1,4 @@
-# ConnectorOps connectops-ldap —— LDAP 用户系统挂载（部署侧默认 http，运维会话可用 cli）
+# ConnectorOps connectops-ldap。部署侧可切换为独立 HTTPS 网关，运维会话可用 CLI。
 apiVersion: core/v1
 kind: ConnectorOps
 metadata:
@@ -12,15 +12,13 @@ spec:
   provider: stand-user-system
   ops: [user-get, user-auth, group-get, group-members, user-search]
   config:
-    mode: cli                      # 当前通道（stand-user-system#4 拆独立 pod、LDAP REST 网关部署后切 http，零代码改动——connector.md 规则 11；逐 op 决策表见 docs/ops-decision.md）
+    mode: cli                 # 独立网关部署并验收后，在部署声明切换为 http
     tls: true
-    # binary: /usr/local/bin/connectops-ldap   # cli 通道信封可执行路径（stdin/stdout JSON 信封
-    # <binary> <op> --payload-file -）。cored 侧 usersys connector: 引用词形实时认证（issue
-    # stand-user-system#3）只走 cli 通道：User.auth.tokenRefs 声明 connector:connectops-ldap:user-auth
-    # 后，登录时 cored 携带候选凭据实时调本 op（params: user/uid/password——user=uid 同值下发），
-    # 非 error=认证通过；本声明缺席 binary=显式错误不外呼（fail-closed 401，绝不 fallback 放行）。
-    # cli 通道依赖本机 ldap-utils（ldapwhoami）；缺席时连接器照实报错，cored 侧不伪造成功。
-    # 凭据零明文零日志：password 只经参数传递，错误词不回显凭据。
+    # binary: /usr/local/bin/connectops-ldap
+    # HTTP 模式使用部署侧网关地址和 Bearer token 引用。
+    # baseURL: https://stand-user-system.<namespace>.svc
+    # tokenRef: secret:ldap/http-token
+    # User.auth.tokenRefs 使用 connector:connectops-ldap:user-auth。
 ---
 # WorkService stand-user-system —— 六面体（与 ServiceDesc 同仓对偶：外部系统纳管描述）
 apiVersion: core/v1
@@ -52,7 +50,7 @@ spec:
     probes: [{tcp: "636", period: 1m}, {httpGet: "/healthz", period: 1m}]
   tools:
     - {op: user-get, params: {uid}, idempotent: true, rollback: {policy: never, type: code, description: "只读查询，无需回滚"}}
-    - {op: user-auth, params: {uid, password}, idempotent: true, rollback: {policy: never, type: irreversible, description: "认证校验只读且密码不落日志——结果即效果，无需也无法回滚；cored 登录可经 tokenRefs 词形 connector:connectops-ldap:user-auth 实时引用本 op（stand-user-system#3，cli 通道，见上方 config 注释）"}}
+    - {op: user-auth, params: {uid, password}, idempotent: true, rollback: {policy: never, type: irreversible, description: "认证校验只读且密码不落日志——结果即效果，无需也无法回滚；cored 登录可经 tokenRefs 词形 connector:connectops-ldap:user-auth 实时引用本 op（通道由 ConnectorOps config.mode 决定）"}}
     - {op: group-get, params: {group}, idempotent: true, rollback: {policy: never, type: code, description: "只读查询，无需回滚"}}
     - {op: group-members, params: {group}, idempotent: true, rollback: {policy: never, type: code, description: "只读查询，无需回滚"}}
     - {op: user-search, params: {filter}, idempotent: true, rollback: {policy: never, type: code, description: "只读搜索，无需回滚"}}
