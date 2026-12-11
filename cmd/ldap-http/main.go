@@ -9,6 +9,8 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/friddle-self-recursive-agent/stand-user-system/connectors/ldap"
@@ -18,6 +20,9 @@ type invokeFunc func(context.Context, string, ldap.Params) ([]byte, error)
 
 func gateway(token string, invoke invokeFunc) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})
 	mux.HandleFunc("POST /ops/{op}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		reply := func(status int, response map[string]any) {
@@ -82,5 +87,31 @@ func main() {
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
 		WriteTimeout: cfg.Timeout + 10*time.Second, IdleTimeout: 30 * time.Second,
 	}
-	log.Fatal(server.ListenAndServe())
+	cert := os.Getenv("LDAP_HTTP_TLS_CERT")
+	key := os.Getenv("LDAP_HTTP_TLS_KEY")
+	if (cert == "") != (key == "") {
+		log.Fatal("LDAP_HTTP_TLS_CERT and LDAP_HTTP_TLS_KEY must be configured together")
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		<-ctx.Done()
+		shutdown, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		if err := server.Shutdown(shutdown); err != nil {
+			log.Print("graceful shutdown timed out")
+		}
+	}()
+	var err error
+	if cert == "" {
+		err = server.ListenAndServe()
+	} else {
+		err = server.ListenAndServeTLS(cert, key)
+	}
+	if !errors.Is(err, http.ErrServerClosed) {
+		log.Fatal(err)
+	}
+	<-stopped
 }
