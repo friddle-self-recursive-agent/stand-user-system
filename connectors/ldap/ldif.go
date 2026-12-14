@@ -13,6 +13,14 @@ import (
 // 骨架期假定“一行=一条属性”，超长 member 列表会被截断/错切。
 // 修复（bug#2）：base64 值（`::`，含中文 cn/非 ASCII 值时 ldapsearch 输出 base64）未解码。
 func ldifToJSON(r io.Reader, op, filter string) ([]byte, error) {
+	entries, err := readLDIF(r)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(map[string]any{"op": op, "filter": filter, "entries": entries})
+}
+
+func readLDIF(r io.Reader) ([]map[string][]string, error) {
 	raw, err := io.ReadAll(r)
 	if err != nil {
 		return nil, err
@@ -31,13 +39,12 @@ func ldifToJSON(r io.Reader, op, filter string) ([]byte, error) {
 		logical = append(logical, line)
 	}
 
-	type entry map[string][]string
-	var entries []entry
-	cur := entry{}
+	entries := make([]map[string][]string, 0)
+	cur := map[string][]string{}
 	closeEntry := func() {
 		if len(cur) > 0 {
 			entries = append(entries, cur)
-			cur = entry{}
+			cur = map[string][]string{}
 		}
 	}
 	for _, line := range logical {
@@ -67,8 +74,5 @@ func ldifToJSON(r io.Reader, op, filter string) ([]byte, error) {
 	}
 	closeEntry()
 
-	if len(entries) == 0 {
-		return json.Marshal(map[string]any{"op": op, "filter": filter, "entries": []any{}})
-	}
-	return json.Marshal(map[string]any{"op": op, "filter": filter, "entries": entries})
+	return entries, nil
 }

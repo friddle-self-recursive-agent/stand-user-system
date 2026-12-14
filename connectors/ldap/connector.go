@@ -30,12 +30,14 @@ const (
 
 // Params op 入参（schema 见 objects/connector-ops/connectops-ldap.yaml tools.params）。
 type Params struct {
-	UID         string `json:"uid,omitempty"`
-	DN          string `json:"dn,omitempty"`
-	Password    string `json:"password,omitempty"` // 注入值，不落日志
-	NewPassword string `json:"newPassword,omitempty"`
-	Group       string `json:"group,omitempty"`
-	Filter      string `json:"filter,omitempty"`
+	UID               string `json:"uid,omitempty"`
+	DN                string `json:"dn,omitempty"`
+	Password          string `json:"password,omitempty"` // 注入值，不落日志
+	NewPassword       string `json:"newPassword,omitempty"`
+	Group             string `json:"group,omitempty"`
+	Filter            string `json:"filter,omitempty"`
+	Paged             bool   `json:"paged,omitempty"`
+	ExpectedEntryUUID string `json:"expectedEntryUUID,omitempty"`
 }
 
 // Validate 参数校验（防止空条件搜索扫全库）。

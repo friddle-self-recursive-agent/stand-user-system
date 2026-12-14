@@ -24,6 +24,10 @@ func (c cliChannel) invoke(ctx context.Context, op string, p Params) ([]byte, er
 	case "user-get":
 		return c.searchOne(ctx, c.cfg.UsersOU, "(uid="+EscapeFilter(p.UID)+")")
 	case "user-search":
+		if p.Paged {
+			return c.search(ctx, c.cfg.UsersOU, p.Filter, []string{"uid", "cn", "mail", "displayName", "entryUUID"},
+				"-s", "one", "-E", "pr=250/noprompt")
+		}
 		return c.searchOne(ctx, c.cfg.UsersOU, p.Filter)
 	case "group-get":
 		return c.searchOne(ctx, c.cfg.GroupsOU, "(cn="+EscapeFilter(p.Group)+")")
@@ -70,6 +74,9 @@ func (c cliChannel) userAuth(ctx context.Context, p Params) ([]byte, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, c.cfg.Timeout)
 	defer cancel()
+	if p.ExpectedEntryUUID != "" {
+		return c.authenticateEntry(ctx, p, dn)
+	}
 	out, err := c.bindCommand(ctx, "ldapwhoami", dn, p.Password, nil)
 	if err != nil {
 		return json.Marshal(map[string]any{"op": "user-auth", "uid": p.UID, "authenticated": false})
@@ -78,16 +85,34 @@ func (c cliChannel) userAuth(ctx context.Context, p Params) ([]byte, error) {
 		"dn": dn, "whoami": strings.TrimSpace(string(out))})
 }
 
+func (c cliChannel) authenticateEntry(ctx context.Context, p Params, dn string) ([]byte, error) {
+	out, err := c.bindCommand(ctx, "ldapsearch", dn, p.Password,
+		[]string{"-LLL", "-s", "base", "-b", dn, "(objectClass=*)", "entryUUID"})
+	if err != nil {
+		return []byte(`{"authenticated":false}`), nil
+	}
+	entries, err := readLDIF(strings.NewReader(string(out)))
+	if err != nil || len(entries) != 1 {
+		return []byte(`{"authenticated":false}`), nil
+	}
+	uuids := entries[0]["entryuuid"]
+	if len(uuids) != 1 || !strings.EqualFold(uuids[0], p.ExpectedEntryUUID) {
+		return []byte(`{"authenticated":false}`), nil
+	}
+	return json.Marshal(map[string]any{"authenticated": true, "entryUUID": strings.ToLower(uuids[0])})
+}
+
 func (c cliChannel) searchOne(ctx context.Context, base, filter string) ([]byte, error) {
 	return c.search(ctx, base, filter, []string{
 		"uid", "cn", "sn", "mail", "displayName", "member", "memberOf", "objectClass",
 	})
 }
 
-func (c cliChannel) search(ctx context.Context, base, filter string, attributes []string) ([]byte, error) {
+func (c cliChannel) search(ctx context.Context, base, filter string, attributes []string, options ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.cfg.Timeout)
 	defer cancel()
-	args := append([]string{"-LLL", "-b", base, filter}, attributes...)
+	args := append([]string{"-LLL", "-b", base}, options...)
+	args = append(append(args, filter), attributes...)
 	out, err := c.bindCommand(ctx, "ldapsearch", c.cfg.AdminDN, c.cfg.AdminPass, args)
 	if err != nil {
 		return nil, fmt.Errorf("ldapsearch 失败: %w", err)

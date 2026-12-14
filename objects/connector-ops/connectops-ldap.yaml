@@ -27,7 +27,7 @@ spec:
     mode: both
     impl: {kind: source, ref: ref/stand-user-system-repo}
     download: "github://friddle-self-recursive-agent/stand-user-system"
-    scheme: {ops: [user-get, user-auth, group-get, group-members, user-search, password-change], params: {uid, dn, password, newPassword, group, filter}}
+    scheme: {ops: [user-get, user-auth, group-get, group-members, user-search, password-change], params: {uid, dn, password, newPassword, group, filter, paged, expectedEntryUUID}}
     usage: "用户/群组查询与认证校验；业务 agent 运行报错上报链经 user-search 定位归属人"
     llmPrompt: "你可用 ldap 工具查询用户与群组、校验认证；凭据全部走 Provider secret 引用，禁止询问或记录明文。"
     nameResolution: "无前缀=默认org friddle-self-recursive-agent | 带前缀=github.com/<org>/<name>"
@@ -45,9 +45,9 @@ spec:
   tools:
     - {op: password-change, params: {uid, password, newPassword}, idempotent: false, rollback: {policy: never, type: irreversible, description: "使用已登录用户的 LDAP 自助改密接口"}}
     - {op: user-get, params: {uid}, idempotent: true, rollback: {policy: never, type: code, description: "只读查询，无需回滚"}}
-    - {op: user-auth, params: {uid, password}, idempotent: true, rollback: {policy: never, type: irreversible, description: "认证校验只读且密码不落日志，cored 通过根 Scheme 选择 LDAP 通道"}}
+    - {op: user-auth, params: {uid, password, expectedEntryUUID}, idempotent: true, rollback: {policy: never, type: irreversible, description: "认证校验只读且密码不落日志，已同步用户同时验证 LDAP 条目标识"}}
     - {op: group-get, params: {group}, idempotent: true, rollback: {policy: never, type: code, description: "只读查询，无需回滚"}}
     - {op: group-members, params: {group}, idempotent: true, rollback: {policy: never, type: code, description: "只读查询，无需回滚"}}
-    - {op: user-search, params: {filter}, idempotent: true, rollback: {policy: never, type: code, description: "只读搜索，无需回滚"}}
+    - {op: user-search, params: {filter, paged}, idempotent: true, rollback: {policy: never, type: code, description: "只读搜索，分页同步时返回 UID 和 entryUUID"}}
 status:
   conditions: [Reachable]
