@@ -2,19 +2,30 @@ apiVersion: core/v1
 kind: ServiceDesc
 metadata:
   name: stand-user-system
-  scope: stand-user-system
+  scope: user
 spec:
   goalRef: systems/stand-user-system/docs/goal.md
   descRef: systems/stand-user-system/docs/desc.md
+  scopeRef: user
+  scopeRole: scope-agent
+  agentBinding: Agent/global/user-scope
+  concepts:
+    kinds: [User, UserBinding, Group, Role, Provider, ConnectorOps]
   docs:
     - systems/stand-user-system/docs/goal.md
     - systems/stand-user-system/docs/desc.md
+    - systems/stand-user-system/docs/development-guide.md
   provides:
     # 外部接入=用 ops 实现 builtin 契约（core_design concepts/interface.md 规则 3：ops 集 ⊇ 契约 op 集，可多不可少）
     - {interface: user-directory, version: v1, impl: ops}   # 契约归 builtin-user-system（core_design systems/builtin/user-system/interfaces/user-directory.yaml）
+  requires:
+    - {interface: cored-role-binding, version: v1, level: must}
+    - {interface: token-rotate, version: v1, level: optional}
+    - {interface: password-change, version: v1, level: optional}
+    - {interface: feishu-directory, version: v1, level: optional}
   externalRefs:
     - capabilities: [user-auth, directory, group-management]
   instances:
     - name: main
-      agentRefs: []
+      agentRefs: [Agent/global/user-scope]
 status: {}

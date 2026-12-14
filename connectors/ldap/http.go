@@ -10,7 +10,7 @@ import (
 )
 
 // httpChannel http 通道：LDAP REST 网关（部署侧 k8s 默认，ldap-sync-proxy @ third:389）。
-// 网关契约：POST {LDAP_HTTP_URL}/ops/{op}，请求体 JSON=Params；响应 JSON：
+// 网关契约：POST {gatewayURL}/ops/{op}，请求体 JSON=Params；响应 JSON：
 //
 //	{"ok": true, "result": {...}}          —— 成功
 //	{"ok": false, "error": "..."}          —— 失败（含 LDAP bind 失败）
@@ -46,7 +46,7 @@ func postJSON(ctx context.Context, url string, body []byte, hdr map[string]strin
 
 func (h *httpChannel) invoke(ctx context.Context, op string, p Params) ([]byte, error) {
 	if h.cfg.HTTPURL == "" {
-		return nil, fmt.Errorf("http 通道需要 LDAP_HTTP_URL（LDAP REST 网关基址）")
+		return nil, fmt.Errorf("HTTP 通道需要 LDAP 网关地址")
 	}
 	body, err := json.Marshal(p)
 	if err != nil {

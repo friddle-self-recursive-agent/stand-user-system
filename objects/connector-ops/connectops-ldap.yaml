@@ -10,15 +10,9 @@ spec:
   mode: both                       # cli=ldap-utils 命令行（开发/运维）；http=LDAP REST 网关（部署侧 k8s 运行时默认）
   trustLevel: trusted
   provider: stand-user-system
-  ops: [user-get, user-auth, group-get, group-members, user-search]
-  config:
-    mode: cli                 # 独立网关部署并验收后，在部署声明切换为 http
-    tls: true
-    # binary: /usr/local/bin/connectops-ldap
-    # HTTP 模式使用部署侧网关地址和 Bearer token 引用。
-    # baseURL: https://stand-user-system.<namespace>.svc
-    # tokenRef: secret:ldap/http-token
-    # User.auth.tokenRefs 使用 connector:connectops-ldap:user-auth。
+  ops: [user-get, user-auth, group-get, group-members, user-search, password-change]
+  implements: [Interface/builtin/user-system/user-directory, Interface/builtin/user-system/password-change]
+  # 运行配置由根 Scheme 的 spec.runtime.userSystem 声明。
 ---
 # WorkService stand-user-system —— 六面体（与 ServiceDesc 同仓对偶：外部系统纳管描述）
 apiVersion: core/v1
@@ -33,7 +27,7 @@ spec:
     mode: both
     impl: {kind: source, ref: ref/stand-user-system-repo}
     download: "github://friddle-self-recursive-agent/stand-user-system"
-    scheme: {ops: [user-get, user-auth, group-get, group-members, user-search], params: {uid, dn, password, group, filter}}
+    scheme: {ops: [user-get, user-auth, group-get, group-members, user-search, password-change], params: {uid, dn, password, newPassword, group, filter}}
     usage: "用户/群组查询与认证校验；业务 agent 运行报错上报链经 user-search 定位归属人"
     llmPrompt: "你可用 ldap 工具查询用户与群组、校验认证；凭据全部走 Provider secret 引用，禁止询问或记录明文。"
     nameResolution: "无前缀=默认org friddle-self-recursive-agent | 带前缀=github.com/<org>/<name>"
@@ -49,8 +43,9 @@ spec:
   runtime:
     probes: [{tcp: "636", period: 1m}, {httpGet: "/healthz", period: 1m}]
   tools:
+    - {op: password-change, params: {uid, password, newPassword}, idempotent: false, rollback: {policy: never, type: irreversible, description: "使用已登录用户的 LDAP 自助改密接口"}}
     - {op: user-get, params: {uid}, idempotent: true, rollback: {policy: never, type: code, description: "只读查询，无需回滚"}}
-    - {op: user-auth, params: {uid, password}, idempotent: true, rollback: {policy: never, type: irreversible, description: "认证校验只读且密码不落日志——结果即效果，无需也无法回滚；cored 登录可经 tokenRefs 词形 connector:connectops-ldap:user-auth 实时引用本 op（通道由 ConnectorOps config.mode 决定）"}}
+    - {op: user-auth, params: {uid, password}, idempotent: true, rollback: {policy: never, type: irreversible, description: "认证校验只读且密码不落日志，cored 通过根 Scheme 选择 LDAP 通道"}}
     - {op: group-get, params: {group}, idempotent: true, rollback: {policy: never, type: code, description: "只读查询，无需回滚"}}
     - {op: group-members, params: {group}, idempotent: true, rollback: {policy: never, type: code, description: "只读查询，无需回滚"}}
     - {op: user-search, params: {filter}, idempotent: true, rollback: {policy: never, type: code, description: "只读搜索，无需回滚"}}

@@ -85,8 +85,13 @@ func TestGatewayRealLDAP(t *testing.T) {
 	if os.Getenv("LDAP_INTEGRATION") != "1" {
 		t.Skip("real LDAP fixture not configured")
 	}
-	upstream := ldap.FromEnv()
-	upstream.Channel = ldap.ChannelCLI
+	base := os.Getenv("LDAP_BASE_DN")
+	if base == "" {
+		base = "dc=code27,dc=co"
+	}
+	upstream := ldap.Config{Channel: ldap.ChannelCLI, Timeout: 10 * time.Second, Addr: os.Getenv("LDAP_ADDR"),
+		BaseDN: base, UsersOU: "cn=users," + base, GroupsOU: "cn=groups," + base,
+		AdminDN: os.Getenv("LDAP_ADMIN_DN"), AdminPass: os.Getenv("LDAP_ADMIN_PASS")}
 	server := httptest.NewServer(gateway("local-gateway-fixture", func(ctx context.Context, op string, p ldap.Params) ([]byte, error) {
 		return ldap.InvokeConfig(ctx, upstream, op, p)
 	}))
@@ -99,8 +104,8 @@ func TestDeployedLDAPHTTPContract(t *testing.T) {
 	if os.Getenv("LDAP_HTTP_INTEGRATION") != "1" {
 		t.Skip("deployed LDAP HTTP gateway not configured")
 	}
-	cfg := ldap.FromEnv()
-	cfg.Channel = ldap.ChannelHTTP
+	cfg := ldap.Config{Channel: ldap.ChannelHTTP, Timeout: 10 * time.Second,
+		HTTPURL: os.Getenv("LDAP_HTTP_URL"), HTTPToken: os.Getenv("LDAP_HTTP_TOKEN")}
 	if cfg.HTTPURL == "" || cfg.HTTPToken == "" {
 		t.Fatal("gateway URL and token are required")
 	}

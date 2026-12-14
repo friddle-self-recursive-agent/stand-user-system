@@ -24,19 +24,12 @@ spec:
           ports:
             - name: https
               containerPort: 8080
-          envFrom:
-            - secretRef:
-                name: stand-user-system-config
-          env:
-            - name: LDAP_HTTP_LISTEN_ADDR
-              value: ":8080"
-            - name: LDAP_HTTP_TLS_CERT
-              value: /etc/stand-user-system/tls/tls.crt
-            - name: LDAP_HTTP_TLS_KEY
-              value: /etc/stand-user-system/tls/tls.key
           volumeMounts:
-            - name: tls
-              mountPath: /etc/stand-user-system/tls
+            - name: scheme
+              mountPath: /etc/stand-user-system
+              readOnly: true
+            - name: credentials
+              mountPath: /run/secrets/stand-user-system
               readOnly: true
           readinessProbe:
             httpGet:
@@ -56,9 +49,12 @@ spec:
             capabilities:
               drop: [ALL]
       volumes:
-        - name: tls
+        - name: scheme
+          configMap:
+            name: stand-user-system-scheme
+        - name: credentials
           secret:
-            secretName: stand-user-system-tls
+            secretName: stand-user-system-credentials
 ---
 apiVersion: v1
 kind: Service

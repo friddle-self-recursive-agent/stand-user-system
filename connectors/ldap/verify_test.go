@@ -99,10 +99,10 @@ func TestCLICHannelWithStub(t *testing.T) {
 		return p
 	}
 	sh("ldapwhoami", `#!/bin/sh
-# 参数契约：-x -H <addr> -D <userdn> -w <pass>
+# 参数契约：-x -H <addr> -D <userdn> -y <private file>
 [ "$1" = "-x" ] && [ "$3" = "ldap://ldap:389" ] || { echo "bad args" >&2; exit 9; }
 [ "$4" = "-D" ] && [ "$5" = "uid=friddle.l,cn=users,dc=code27,dc=co" ] || exit 9
-if [ "$7" = "good-pass" ]; then echo "dn:uid=friddle.l,cn=users,dc=code27,dc=co"; exit 0
+if [ "$6" = "-y" ] && [ "$(cat "$7")" = "good-pass" ]; then echo "dn:uid=friddle.l,cn=users,dc=code27,dc=co"; exit 0
 else echo "invalid credentials (49)" >&2; exit 49; fi`)
 	sh("ldapsearch", `#!/bin/sh
 echo "dn: uid=friddle.l,cn=users,dc=code27,dc=co"
@@ -148,7 +148,15 @@ func TestIntegrationRealLDAP(t *testing.T) {
 			t.Skip("本机无 ldap-utils（ldapsearch/ldapwhoami）——真实协议验证走 verify.py")
 		}
 	}
-	cfg := FromEnv()
+	cfg := testConfig()
+	cfg.Addr = os.Getenv("LDAP_ADDR")
+	cfg.AdminDN = os.Getenv("LDAP_ADMIN_DN")
+	cfg.AdminPass = os.Getenv("LDAP_ADMIN_PASS")
+	if base := os.Getenv("LDAP_BASE_DN"); base != "" {
+		cfg.BaseDN = base
+		cfg.UsersOU = "cn=users," + base
+		cfg.GroupsOU = "cn=groups," + base
+	}
 	cfg.Channel = ChannelCLI
 	if _, err := exec.LookPath("ldapsearch"); err == nil {
 		out, err := InvokeConfig(context.Background(), cfg, "user-get", Params{UID: os.Getenv("LDAP_TEST_UID")})

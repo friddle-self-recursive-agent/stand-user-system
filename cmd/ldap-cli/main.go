@@ -6,16 +6,17 @@
 //	stdout : {"ok":true,"result":{...}}          成功
 //	         {"ok":false,"result":"<错误信息>"}   失败（校验错误/LDAP bind 拒绝）
 //
-// op 分派：user-auth 走 user bind（ldapwhoami）；其余 op 走 admin bind（ldapsearch，
-// 需要 LDAP_ADMIN_DN/LDAP_ADMIN_PASS 环境变量注入）。凭据只经内存/子进程参数传递，
-// 本命令与底层包零日志输出凭据。
+// 调用方由 Scheme 生成目录参数。user-auth 使用用户绑定，目录查询使用声明的只读绑定。
+// 密码通过 stdin 与受限的临时文件传递。
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"github.com/friddle-self-recursive-agent/stand-user-system/connectors/ldap"
 )
@@ -28,8 +29,8 @@ type envelope struct {
 
 // out stdout 信封。
 type out struct {
-	OK     bool    `json:"ok"`
-	Result any     `json:"result"`
+	OK     bool `json:"ok"`
+	Result any  `json:"result"`
 }
 
 func fail(err error) int {
@@ -67,7 +68,37 @@ func run() int {
 		_ = json.Unmarshal(env.Payload, &alias)
 		p.UID = alias.User
 	}
-	result, err := ldap.Invoke(env.Op, p)
+	var declaration struct {
+		Directory *struct {
+			Address      string `json:"address"`
+			BaseDN       string `json:"baseDN"`
+			UsersOU      string `json:"usersOU"`
+			GroupsOU     string `json:"groupsOU"`
+			StartTLS     bool   `json:"startTLS"`
+			BindDN       string `json:"bindDN"`
+			BindPassword string `json:"bindPassword"`
+			CAPEM        string `json:"caPEM"`
+		} `json:"directory"`
+	}
+	if len(env.Payload) > 0 {
+		if err := json.Unmarshal(env.Payload, &declaration); err != nil {
+			return fail(fmt.Errorf("LDAP 目录声明不可解析"))
+		}
+	}
+	var result []byte
+	if d := declaration.Directory; d != nil {
+		cfg := ldap.Config{Channel: ldap.ChannelCLI, Timeout: 10 * time.Second, Addr: d.Address, BaseDN: d.BaseDN,
+			UsersOU: d.UsersOU, GroupsOU: d.GroupsOU, StartTLS: d.StartTLS, AdminDN: d.BindDN, AdminPass: d.BindPassword, CAPEM: d.CAPEM}
+		if cfg.UsersOU == "" {
+			cfg.UsersOU = "cn=users," + cfg.BaseDN
+		}
+		if cfg.GroupsOU == "" {
+			cfg.GroupsOU = "cn=groups," + cfg.BaseDN
+		}
+		result, err = ldap.InvokeConfig(context.Background(), cfg, env.Op, p)
+	} else {
+		return fail(fmt.Errorf("LDAP 目录须由 Scheme 调用方声明"))
+	}
 	if err != nil {
 		return fail(err)
 	}

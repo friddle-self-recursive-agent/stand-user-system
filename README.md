@@ -39,20 +39,8 @@ instances/                ServiceInstance 落地占位
 
 声明（本仓 objects/）→ 代码（connectors/）→ build 生效 → deploy-system 纳管 → 业务 agent 经 ConnectorOps 消费；每次变更必提交。
 
-## 独立 LDAP HTTP 网关
+## LDAP 部署声明
 
-`go build ./cmd/ldap-http` 生成独立二进制，容器构建使用本仓 Dockerfile。网关通过 `POST /ops/{op}` 接收现有 HTTP ConnectorOps 请求，使用 `LDAP_HTTP_TOKEN` 验证 Bearer 凭据。LDAP 连接配置沿用 CLI 通道。二进制默认监听 `127.0.0.1:8080`，容器配置监听 `:8080`。
+cored 从根 Scheme 的 `spec.runtime.userSystem` 选择 LDAP 门户、绑定连接器和目录缓存时长。内置 CLI 通道从 `ldap` 段读取目录地址、Base DN、绑定引用和 TLS 设置。独立网关使用 `ldap.gatewayURL` 与 `ldap.gatewayTokenRef` 接入 cored。
 
-`deploy/kubernetes.yaml` 提供独立滚动更新的 Deployment 和集群内 HTTPS Service。将 `stand-user-system:local` 替换为发布流水线产生的镜像引用。用同一命名空间的 `stand-user-system-config` Secret 注入 `LDAP_HTTP_TOKEN`、`LDAP_ADDR`、`LDAP_BASE_DN`、`LDAP_ADMIN_DN`、`LDAP_ADMIN_PASS` 及所需的容器 DN。TLS Secret `stand-user-system-tls` 的证书需匹配部署侧服务名，并由 cored 信任的 CA 签发。健康探针只检查 HTTP 进程，LDAP 连接在实际操作时验证。
-
-升级并验收后，可将 cored 使用的 ConnectorOps 声明切换为下列配置。引用的凭据与网关的 Bearer token 对应。
-
-```yaml
-spec:
-  config:
-    mode: http
-    baseURL: https://stand-user-system.<namespace>.svc
-    tokenRef: secret:ldap/http-token
-```
-
-网关本身无状态，目录账号和群组继续从 LDAP 读取。cored 的用户、角色、绑定和会话依各自存储管理。本部署独立于这些状态的迁移。
+`deploy/kubernetes.yaml` 提供独立 HTTPS 网关。网关读取挂载的 `scheme.yaml`，取同一根 Scheme 中的本地 LDAP 段与 `spec.runtime.userSystem.ldapGateway`。后者声明 `listen`、`tokenRef`、`certificateRef` 和 `keyRef`。凭据由 Secret 文件挂载，键名与 `secret:` 引用对应。网关证书使用 cored 信任的 CA 签发，名称与 Service 对应。

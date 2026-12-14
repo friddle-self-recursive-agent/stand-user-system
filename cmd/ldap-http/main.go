@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"flag"
 	"io"
 	"log"
 	"net/http"
@@ -39,6 +40,10 @@ func gateway(token string, invoke invokeFunc) http.Handler {
 			return
 		}
 		op := r.PathValue("op")
+		if op == "password-change" && r.TLS == nil {
+			fail(http.StatusForbidden, "password changes require TLS")
+			return
+		}
 		if !ldap.HasOp(op) {
 			fail(http.StatusNotFound, "unknown LDAP operation")
 			return
@@ -69,28 +74,19 @@ func gateway(token string, invoke invokeFunc) http.Handler {
 }
 
 func main() {
-	token := os.Getenv("LDAP_HTTP_TOKEN")
-	if token == "" {
-		log.Fatal("LDAP_HTTP_TOKEN is required")
+	path := flag.String("scheme", "/etc/stand-user-system/scheme.yaml", "root Scheme document")
+	flag.Parse()
+	settings, err := loadGatewayScheme(*path)
+	if err != nil {
+		log.Fatal(err)
 	}
-	addr := os.Getenv("LDAP_HTTP_LISTEN_ADDR")
-	if addr == "" {
-		addr = "127.0.0.1:8080"
-	}
-	cfg := ldap.FromEnv()
-	cfg.Channel = ldap.ChannelCLI
-	handler := gateway(token, func(ctx context.Context, op string, params ldap.Params) ([]byte, error) {
-		return ldap.InvokeConfig(ctx, cfg, op, params)
+	handler := gateway(settings.token, func(ctx context.Context, op string, params ldap.Params) ([]byte, error) {
+		return ldap.InvokeConfig(ctx, settings.ldap, op, params)
 	})
 	server := &http.Server{
-		Addr: addr, Handler: handler,
+		Addr: settings.listen, Handler: handler,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
-		WriteTimeout: cfg.Timeout + 10*time.Second, IdleTimeout: 30 * time.Second,
-	}
-	cert := os.Getenv("LDAP_HTTP_TLS_CERT")
-	key := os.Getenv("LDAP_HTTP_TLS_KEY")
-	if (cert == "") != (key == "") {
-		log.Fatal("LDAP_HTTP_TLS_CERT and LDAP_HTTP_TLS_KEY must be configured together")
+		WriteTimeout: settings.ldap.Timeout + 10*time.Second, IdleTimeout: 30 * time.Second,
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -104,12 +100,7 @@ func main() {
 			log.Print("graceful shutdown timed out")
 		}
 	}()
-	var err error
-	if cert == "" {
-		err = server.ListenAndServe()
-	} else {
-		err = server.ListenAndServeTLS(cert, key)
-	}
+	err = server.ListenAndServeTLS(settings.cert, settings.key)
 	if !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}

@@ -30,11 +30,12 @@ const (
 
 // Params op 入参（schema 见 objects/connector-ops/connectops-ldap.yaml tools.params）。
 type Params struct {
-	UID      string `json:"uid,omitempty"`
-	DN       string `json:"dn,omitempty"`
-	Password string `json:"password,omitempty"` // 注入值，不落日志
-	Group    string `json:"group,omitempty"`
-	Filter   string `json:"filter,omitempty"`
+	UID         string `json:"uid,omitempty"`
+	DN          string `json:"dn,omitempty"`
+	Password    string `json:"password,omitempty"` // 注入值，不落日志
+	NewPassword string `json:"newPassword,omitempty"`
+	Group       string `json:"group,omitempty"`
+	Filter      string `json:"filter,omitempty"`
 }
 
 // Validate 参数校验（防止空条件搜索扫全库）。
@@ -46,6 +47,10 @@ func (p Params) Validate(op string) error {
 		}
 		if p.Password == "" {
 			return fmt.Errorf("user-auth 需要 password")
+		}
+	case "password-change":
+		if p.UID == "" || p.Password == "" || p.NewPassword == "" || p.NewPassword == p.Password {
+			return fmt.Errorf("password-change 需要 uid、当前密码和不同的新密码")
 		}
 	case "user-get":
 		if p.UID == "" {
@@ -68,7 +73,7 @@ func (p Params) Validate(op string) error {
 
 // Ops op 集（⊆ WorkService stand-user-system.tools 声明）。
 func Ops() []string {
-	return []string{"user-get", "user-auth", "group-get", "group-members", "user-search"}
+	return []string{"user-get", "user-auth", "group-get", "group-members", "user-search", "password-change"}
 }
 
 // HasOp 判断 op 是否在声明集内（cli 信封等外部调用方使用）。
@@ -81,12 +86,6 @@ func hasOp(op string) bool {
 		}
 	}
 	return false
-}
-
-// Invoke 执行一次 op（配置经环境变量注入）。通道由 LDAP_CHANNEL 决定，默认 http。
-func Invoke(op string, p Params) ([]byte, error) {
-	cfg := FromEnv()
-	return InvokeConfig(context.Background(), cfg, op, p)
 }
 
 // InvokeConfig 显式配置执行（测试/嵌入用）。

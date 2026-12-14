@@ -1,0 +1,8 @@
+apiVersion: core/v1
+kind: Agent
+metadata: {name: user-scope, scope: global}
+spec:
+  autoLevel: ask
+  docsPolicy: {read: [user, user/*], onDemand: true}
+  eventScopes: [user]
+  connectorOps: []
