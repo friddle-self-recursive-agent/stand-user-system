@@ -43,4 +43,6 @@ instances/                ServiceInstance 落地占位
 
 cored 从根 Scheme 的 `spec.runtime.userSystem` 选择 LDAP 门户、绑定连接器和目录缓存时长。内置 CLI 通道从 `ldap` 段读取目录地址、Base DN、绑定引用和 TLS 设置。独立网关使用 `ldap.gatewayURL` 与 `ldap.gatewayTokenRef` 接入 cored。
 
+安装或接入 LDAP 门户时须设置 `spec.runtime.userSystem.ldap.adminGroup`，填写要绑定 `global/admin` 的现有 LDAP 组名。cored 从目录核对成功登录者的组成员关系，并通过会话授予角色。组名随实例运行时配置提供。
+
 `deploy/kubernetes.yaml` 提供独立 HTTPS 网关。网关读取挂载的 `scheme.yaml`，取同一根 Scheme 中的本地 LDAP 段与 `spec.runtime.userSystem.ldapGateway`。后者声明 `listen`、`tokenRef`、`certificateRef` 和 `keyRef`。凭据由 Secret 文件挂载，键名与 `secret:` 引用对应。网关证书使用 cored 信任的 CA 签发，名称与 Service 对应。

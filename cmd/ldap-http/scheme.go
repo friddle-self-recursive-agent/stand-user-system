@@ -35,6 +35,7 @@ func decodeGatewayScheme(raw []byte, secretDir string) (gatewaySettings, error) 
 			Runtime struct {
 				UserSystem struct {
 					LDAP struct {
+						AdminGroup      string `yaml:"adminGroup"`
 						Address         string `yaml:"address"`
 						BaseDN          string `yaml:"baseDN"`
 						UsersOU         string `yaml:"usersOU"`
@@ -59,6 +60,9 @@ func decodeGatewayScheme(raw []byte, secretDir string) (gatewaySettings, error) 
 	}
 	userSystem := doc.Spec.Runtime.UserSystem
 	d, g := userSystem.LDAP, userSystem.LDAPGateway
+	if !gatewaySecretName.MatchString(d.AdminGroup) {
+		return gatewaySettings{}, fmt.Errorf("Scheme 须声明绑定 global/admin 的 LDAP 管理员组")
+	}
 	endpoint, err := url.Parse(d.Address)
 	if err != nil || endpoint.Hostname() == "" || endpoint.User != nil ||
 		(endpoint.Scheme != "ldap" && endpoint.Scheme != "ldaps") ||

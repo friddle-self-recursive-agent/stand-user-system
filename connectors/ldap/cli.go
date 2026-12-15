@@ -104,7 +104,7 @@ func (c cliChannel) authenticateEntry(ctx context.Context, p Params, dn string) 
 
 func (c cliChannel) searchOne(ctx context.Context, base, filter string) ([]byte, error) {
 	return c.search(ctx, base, filter, []string{
-		"uid", "cn", "sn", "mail", "displayName", "member", "memberOf", "objectClass",
+		"uid", "cn", "sn", "mail", "displayName", "member", "uniqueMember", "memberUid", "memberOf", "objectClass",
 	})
 }
 
