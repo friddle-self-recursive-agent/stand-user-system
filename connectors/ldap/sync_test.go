@@ -16,7 +16,7 @@ func TestDirectorySyncSearchAndBoundIdentity(t *testing.T) {
 	script := `#!/bin/sh
 case " $* " in
   *" -s one "*" !pr=250/noprompt "*) printf 'dn: uid=alice,cn=users,dc=test\nuid: alice\nentryUUID: ` + id + `\n' ;;
-  *" -b cn=groups,dc=test "*" !pr=250/noprompt "*" member "*" memberUid "*) printf 'dn: cn=ops,cn=groups,dc=test\ncn: ops\nentryUUID: ` + id + `\nmemberUid: alice\n' ;;
+  *" -b cn=groups,dc=test "*" !pr=250/noprompt "*" member "*" memberUid "*) printf '# pagedresults: cookie=first\ndn: cn=ops,cn=groups,dc=test\ncn: ops\nentryUUID: ` + id + `\nmemberUid: alice\n' ;;
   *" -s base "*)
     [ "$5" = "uid=alice,cn=users,dc=test" ] && [ "$(cat "$7")" = "test-pass" ] || exit 49
     printf 'dn: uid=alice,cn=users,dc=test\nentryUUID: ` + id + `\n' ;;

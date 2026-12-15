@@ -29,7 +29,7 @@ func readLDIF(r io.Reader) ([]map[string][]string, error) {
 	var logical []string
 	for _, line := range strings.Split(string(raw), "\n") {
 		line = strings.TrimRight(line, "\r")
-		if line == "" {
+		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 		if strings.HasPrefix(line, " ") && len(logical) > 0 {
@@ -53,6 +53,9 @@ func readLDIF(r io.Reader) ([]map[string][]string, error) {
 			continue
 		}
 		attr := strings.ToLower(strings.TrimSpace(line[:idx]))
+		if attr == "ref" || attr == "control" || (attr != "dn" && cur["dn"] == nil) {
+			continue
+		}
 		val := line[idx+1:]
 		b64 := false
 		if strings.HasPrefix(val, ":") {
