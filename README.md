@@ -24,7 +24,7 @@ instances/                ServiceInstance 落地占位
 
 | ConnectorOps | op 面 | Provider | 通道实现 |
 |---|---|---|---|
-| `connectops-ldap` | user-get / user-auth / user-search / group-get / group-members | stand-user-system（generic，secret 引用式） | 本仓 connectors/ldap |
+| `connectops-ldap` | user-get / user-auth / user-search / group-get / group-members / group-search | stand-user-system（generic，secret 引用式） | 本仓 connectors/ldap |
 | `connectops-feishu` | user-bind / notify-send / contact-resolve | feishu（im，template） | 飞书 OpenAPI（声明骨架，落地轮填充） |
 | `connectops-mail` | mail-send / mail-notify | mail（email，template） | [connectops-mail](https://github.com/friddle-self-recursive-agent/connectops-mail)（op=send-email 词形保留） |
 

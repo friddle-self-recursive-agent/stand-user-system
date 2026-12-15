@@ -75,7 +75,7 @@ func (p Params) Validate(op string) error {
 
 // Ops op 集（⊆ WorkService stand-user-system.tools 声明）。
 func Ops() []string {
-	return []string{"user-get", "user-auth", "group-get", "group-members", "user-search", "password-change"}
+	return []string{"user-get", "user-auth", "group-get", "group-members", "group-search", "user-search", "password-change"}
 }
 
 // HasOp 判断 op 是否在声明集内（cli 信封等外部调用方使用）。

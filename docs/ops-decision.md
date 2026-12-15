@@ -4,6 +4,7 @@
 |---|---|---|
 | `user-get` | uid | 查询指定用户 |
 | `user-search` | filter | 用 RFC 4515 过滤器查询目录 |
+| `group-search` | 无 | 分页读取组、稳定标识和直接成员 |
 | `group-get`、`group-members` | group | 查询指定组和成员 |
 | `user-auth` | uid、password | 每次实时执行用户绑定 |
 | `password-change` | uid、password、newPassword | 经 TLS 执行用户自助改密 |

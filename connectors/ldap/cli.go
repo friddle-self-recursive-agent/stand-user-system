@@ -25,10 +25,13 @@ func (c cliChannel) invoke(ctx context.Context, op string, p Params) ([]byte, er
 		return c.searchOne(ctx, c.cfg.UsersOU, "(uid="+EscapeFilter(p.UID)+")")
 	case "user-search":
 		if p.Paged {
-			return c.search(ctx, c.cfg.UsersOU, p.Filter, []string{"uid", "cn", "mail", "displayName", "entryUUID"},
-				"-s", "one", "-E", "pr=250/noprompt")
+			return c.search(ctx, c.cfg.UsersOU, p.Filter, []string{"uid", "cn", "mail", "displayName", "entryUUID", "memberOf"},
+				"-s", "one", "-E", "!pr=250/noprompt")
 		}
 		return c.searchOne(ctx, c.cfg.UsersOU, p.Filter)
+	case "group-search":
+		return c.search(ctx, c.cfg.GroupsOU, "(&(cn=*)(|(objectClass=posixGroup)(objectClass=groupOfNames)(objectClass=groupOfUniqueNames)))",
+			[]string{"cn", "entryUUID", "member", "uniqueMember", "memberUid"}, "-E", "!pr=250/noprompt")
 	case "group-get":
 		return c.searchOne(ctx, c.cfg.GroupsOU, "(cn="+EscapeFilter(p.Group)+")")
 	case "group-members":
