@@ -1,5 +1,7 @@
 # stand-user-system
 
+[独立用户工作台与跨 Pod 调用](docs/stand.md) · `go run github.com/friddle-self-recursive-agent/stand-user-system/cmd/stand@main` · 默认端口 `7813`
+
 标准用户系统（ServiceDesc）——**用户认证/组织架构/用户绑定/通知管理的独立系统**，默认导出 github（本仓即公开权威）。
 
 ## 定位（2026-11-27 用户裁决；2026-11-30 由 ldap-user-system 演进更名）

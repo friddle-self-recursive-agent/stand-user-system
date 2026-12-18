@@ -1,4 +1,4 @@
-package main
+package ldapgateway
 
 import (
 	"fmt"
@@ -13,22 +13,26 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-type gatewaySettings struct {
-	listen, token, cert, key string
-	ldap                     ldap.Config
+type Settings struct {
+	Listen, Token, Cert, Key string
+	LDAP                     ldap.Config
 }
 
 var gatewaySecretName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
 
-func loadGatewayScheme(path string) (gatewaySettings, error) {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return gatewaySettings{}, fmt.Errorf("读取 LDAP 网关 Scheme: %w", err)
-	}
-	return decodeGatewayScheme(raw, "/run/secrets/stand-user-system")
+func Load(path string) (Settings, error) {
+	return LoadFrom(path, "/run/secrets/stand-user-system")
 }
 
-func decodeGatewayScheme(raw []byte, secretDir string) (gatewaySettings, error) {
+func LoadFrom(path, secretDir string) (Settings, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return Settings{}, fmt.Errorf("读取 LDAP 网关 Scheme: %w", err)
+	}
+	return decodeGatewayScheme(raw, secretDir)
+}
+
+func decodeGatewayScheme(raw []byte, secretDir string) (Settings, error) {
 	var doc struct {
 		Kind string
 		Spec struct {
@@ -56,18 +60,18 @@ func decodeGatewayScheme(raw []byte, secretDir string) (gatewaySettings, error) 
 		}
 	}
 	if err := yaml.Unmarshal(raw, &doc); err != nil || doc.Kind != "Scheme" {
-		return gatewaySettings{}, fmt.Errorf("LDAP 网关须加载根 Scheme")
+		return Settings{}, fmt.Errorf("LDAP 网关须加载根 Scheme")
 	}
 	userSystem := doc.Spec.Runtime.UserSystem
 	d, g := userSystem.LDAP, userSystem.LDAPGateway
 	if !gatewaySecretName.MatchString(d.AdminGroup) {
-		return gatewaySettings{}, fmt.Errorf("Scheme 须声明绑定 global/admin 的 LDAP 管理员组")
+		return Settings{}, fmt.Errorf("Scheme 须声明绑定 global/admin 的 LDAP 管理员组")
 	}
 	endpoint, err := url.Parse(d.Address)
 	if err != nil || endpoint.Hostname() == "" || endpoint.User != nil ||
 		(endpoint.Scheme != "ldap" && endpoint.Scheme != "ldaps") ||
 		d.BaseDN == "" || g.Listen == "" {
-		return gatewaySettings{}, fmt.Errorf("Scheme 须声明 LDAP 地址、Base DN 和网关监听地址")
+		return Settings{}, fmt.Errorf("Scheme 须声明 LDAP 地址、Base DN 和网关监听地址")
 	}
 	secretPath := func(ref string) (string, error) {
 		name, ok := strings.CutPrefix(ref, "secret:")
@@ -87,15 +91,15 @@ func decodeGatewayScheme(raw []byte, secretDir string) (gatewaySettings, error) 
 		}
 		return string(value), nil
 	}
-	settings := gatewaySettings{listen: g.Listen}
-	if settings.token, err = readSecret(g.TokenRef); err != nil {
-		return gatewaySettings{}, err
+	settings := Settings{Listen: g.Listen}
+	if settings.Token, err = readSecret(g.TokenRef); err != nil {
+		return Settings{}, err
 	}
-	if settings.cert, err = secretPath(g.CertificateRef); err != nil {
-		return gatewaySettings{}, err
+	if settings.Cert, err = secretPath(g.CertificateRef); err != nil {
+		return Settings{}, err
 	}
-	if settings.key, err = secretPath(g.KeyRef); err != nil {
-		return gatewaySettings{}, err
+	if settings.Key, err = secretPath(g.KeyRef); err != nil {
+		return Settings{}, err
 	}
 	cfg := ldap.Config{Addr: d.Address, BaseDN: d.BaseDN, UsersOU: d.UsersOU, GroupsOU: d.GroupsOU,
 		Channel: ldap.ChannelCLI, StartTLS: d.StartTLS, Timeout: 10 * time.Second, AdminDN: d.BindDN}
@@ -106,18 +110,18 @@ func decodeGatewayScheme(raw []byte, secretDir string) (gatewaySettings, error) 
 		cfg.GroupsOU = "cn=groups," + cfg.BaseDN
 	}
 	if (d.BindDN == "") != (d.BindPasswordRef == "") {
-		return gatewaySettings{}, fmt.Errorf("LDAP 网关 Scheme 须成对声明绑定凭据")
+		return Settings{}, fmt.Errorf("LDAP 网关 Scheme 须成对声明绑定凭据")
 	}
 	if d.BindPasswordRef != "" {
 		if cfg.AdminPass, err = readSecret(d.BindPasswordRef); err != nil {
-			return gatewaySettings{}, err
+			return Settings{}, err
 		}
 	}
 	if d.CARef != "" {
 		if cfg.CAPEM, err = readSecret(d.CARef); err != nil {
-			return gatewaySettings{}, err
+			return Settings{}, err
 		}
 	}
-	settings.ldap = cfg
+	settings.LDAP = cfg
 	return settings, nil
 }

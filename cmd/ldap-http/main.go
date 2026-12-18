@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/friddle-self-recursive-agent/stand-user-system/connectors/ldap"
+	"github.com/friddle-self-recursive-agent/stand-user-system/connectors/ldapgateway"
 )
 
 type invokeFunc func(context.Context, string, ldap.Params) ([]byte, error)
@@ -76,17 +77,17 @@ func gateway(token string, invoke invokeFunc) http.Handler {
 func main() {
 	path := flag.String("scheme", "/etc/stand-user-system/scheme.yaml", "root Scheme document")
 	flag.Parse()
-	settings, err := loadGatewayScheme(*path)
+	settings, err := ldapgateway.Load(*path)
 	if err != nil {
 		log.Fatal(err)
 	}
-	handler := gateway(settings.token, func(ctx context.Context, op string, params ldap.Params) ([]byte, error) {
-		return ldap.InvokeConfig(ctx, settings.ldap, op, params)
+	handler := gateway(settings.Token, func(ctx context.Context, op string, params ldap.Params) ([]byte, error) {
+		return ldap.InvokeConfig(ctx, settings.LDAP, op, params)
 	})
 	server := &http.Server{
-		Addr: settings.listen, Handler: handler,
+		Addr: settings.Listen, Handler: handler,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
-		WriteTimeout: settings.ldap.Timeout + 10*time.Second, IdleTimeout: 30 * time.Second,
+		WriteTimeout: settings.LDAP.Timeout + 10*time.Second, IdleTimeout: 30 * time.Second,
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -100,7 +101,7 @@ func main() {
 			log.Print("graceful shutdown timed out")
 		}
 	}()
-	err = server.ListenAndServeTLS(settings.cert, settings.key)
+	err = server.ListenAndServeTLS(settings.Cert, settings.Key)
 	if !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
